@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kolli Ghat Lorry</title>
+<meta name="claude:search" content="A 3D truck driving game on a forested Indian hill road with 20 hairpin bends. Drive a 16-wheel tipper truck with a working tipping bed, a classic Tamil Nadu lorry full of people, or a passenger bus with stops where people get on and off, in sun, rain or at night, past toll booths, road works, rockfalls, cows and monkeys, uphill or downhill with keyboard or touch, pass oncoming traffic, and keep the load on. Lorry simulator, ghat road, hairpin bend driving game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fc0d6;color:#fff;color-scheme:dark;
+font:500 16px/1.35 "Baloo Thambi 2","Nirmala UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid #ffd23e;outline-offset:2px}
+#hud{position:fixed;inset:0;pointer-events:none}
+.board{background:#0b6b3c;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 3px #0b6b3c,0 6px 18px #0005}
+#next{position:absolute;left:18px;top:18px;padding:6px 16px 4px}
+#next b{display:block;font-size:24px;line-height:1.1;font-weight:700}
+#next span{font-size:15px;display:block}#ne{color:#ffc27a;font-weight:700;min-height:20px}#ns{color:#ffe27a;font-weight:700}body:not(.bus) #ns,body:not(.bus) #paxbox{display:none}#views{top:122px}body.bus #views{top:144px}body:not(.ask) [data-k=pay]{display:none}
+#map{position:absolute;right:16px;top:16px;width:92px;height:250px;background:#10291dbb;border-radius:10px}
+#views{position:absolute;left:16px;top:122px;display:grid;gap:5px;pointer-events:auto}
+#views button{background:#10291dbb;border-radius:8px;padding:5px 12px;min-height:34px;font-size:14px;text-align:left}
+#views button[aria-pressed=true]{background:#fff;color:#0b4a2b;font-weight:700}
+body.incab #views{opacity:.35}body.incab #views:hover{opacity:1}
+body.incab:not(.coarse) #dash{left:auto;right:16px;transform:scale(.72);transform-origin:bottom right}
+.coarse #views{display:none}
+#dash{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:22px;align-items:end;
+background:#8f1d12;border-bottom:6px solid #f4c430;border-radius:14px 14px 6px 6px;padding:8px 24px 4px;box-shadow:0 6px 18px #0006;white-space:nowrap}
+#dash div{text-align:center;min-width:52px}
+#dash b{display:block;font-size:28px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+#dash .big b{font-size:46px}
+#dash span{font-size:14px}
+#dash .bad{color:#ffd23e}
+#msg{position:absolute;left:50%;top:17%;transform:translateX(-50%);font-size:24px;font-weight:700;text-align:center;
+text-shadow:0 2px 8px #000a;opacity:0;transition:opacity .3s;width:min(90vw,640px)}
+#menu::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cpath fill='%23a8442a' d='M0 380L140 300 270 350 420 230 560 320 700 200 860 310 1010 220 1200 330V600H0Z'/%3E%3Cpath fill='%236b2319' d='M0 450L190 380 340 430 520 330 690 420 850 320 1030 410 1200 350V600H0Z'/%3E%3Cpath fill='%2334100b' d='M0 530L230 470 430 510 640 440 850 510 1040 450 1200 490V600H0Z'/%3E%3C/svg%3E") 0 0/100% 100%,linear-gradient(#4a120c,#b8402a 34%,#f3a244 62%);opacity:0;transition:opacity .7s}#menu:has(#up:disabled)::before{opacity:1}#menu:has(#up:disabled) :is(#rows,#plate,nav){visibility:hidden}
+#menu,#end{position:fixed;inset:0;background:linear-gradient(90deg,#1c0705f2,#1c0705c4 27%,#1c070500 56%)}
+#end{display:flex;align-items:center;overflow:auto}.in{padding:24px clamp(20px,6vw,90px);max-width:640px;margin:auto 0}
+#menu{background:radial-gradient(ellipse 46% 52% at 100% 100%,#1c0705c9,#1c070500),linear-gradient(90deg,#1c0705f2,#1c0705c4 27%,#1c070500 56%);display:flex;justify-content:space-between;align-items:stretch;overflow:auto;--y:#ffc62e;--r:#c9281a}
+#left{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:clamp(14px,4vh,44px) 0 clamp(14px,4vh,44px) clamp(20px,5vw,84px);width:clamp(330px,35vw,500px);min-height:min-content;flex:none}
+h1{margin:0;font-weight:800;color:#ffc62e;font-size:clamp(44px,min(6.4vw,12.5vh),96px);line-height:.84;letter-spacing:-.02em;white-space:nowrap;text-shadow:0 1px 0 #e08f12,0 3px 0 #c9281a,0 6px 0 #8f1a10,0 10px 22px #000a}
+h1 span{display:block;font-size:.3em;line-height:1.3;letter-spacing:0;color:#fff;text-shadow:0 2px 6px #0009;margin-bottom:.15em}
+h2{font-size:clamp(30px,4vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800}
+p{margin:0 0 18px;font-size:18px;max-width:30em}
+.opt{display:grid;grid-template-columns:5.4em 44px 1fr 44px;align-items:center;min-height:clamp(44px,7.2vh,56px);border-bottom:1px solid #ffffff2e}
+.opt:first-child{border-top:1px solid #ffffff2e}
+.opt>span{font-size:16px;color:#ffdcae;padding-left:10px}
+.opt output{text-align:center;font-size:19px;font-weight:700;line-height:1.15}
+.opt button{height:44px;background:none;border-radius:8px;font-size:0;display:grid;place-items:center}
+.opt button::before{content:"";width:11px;height:11px;border:solid #ffc62e;border-width:0 3px 3px 0;transform:rotate(135deg) translate(-2px,-2px)}
+.opt button:last-child::before{transform:rotate(-45deg) translate(-2px,-2px)}
+.opt button:hover{background:#ffffff26}
+.opt.on{background:linear-gradient(90deg,#c9281a,#c9281a00);box-shadow:inset 4px 0 #ffc62e}
+#up{background:#ffc62e;color:#3a0d06;border-radius:12px;font-weight:800;font-size:clamp(26px,4.6vh,36px);line-height:1;min-height:clamp(56px,10vh,76px);box-shadow:0 5px 0 #b9760c,0 14px 28px #0007;transition:transform .08s,box-shadow .08s}
+#up:hover{background:#ffd75f}#up:active{transform:translateY(4px);box-shadow:0 1px 0 #b9760c}
+#up:disabled{font-size:20px;color:#fff;cursor:progress;box-shadow:none;background:linear-gradient(90deg,#c9281a var(--p,8%),#ffffff24 0);transition:none}
+#menu nav{display:flex;gap:6px;margin-left:-12px}
+#menu nav button{background:none;min-height:44px;padding:0 12px;border-radius:8px;font-size:17px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#ffc62e}
+#menu nav button:hover{background:#ffffff26}
+#plate{align-self:flex-end;text-align:right;padding:0 clamp(20px,4vw,64px) clamp(14px,4vh,40px) 20px;max-width:560px;text-shadow:0 1px 3px #000c,0 2px 16px #000a}
+#plate p{margin:0 0 10px auto;max-width:26em;text-wrap:balance}
+#facts{display:flex;justify-content:flex-end;gap:26px;margin:0}#facts div{display:flex;flex-direction:column-reverse}#facts dt{font-size:14px}#facts dd{margin:0;font-size:21px;font-weight:700;line-height:1.15}
+dialog{border:0;border-radius:16px;padding:26px 30px;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:#3a0f0a;color:#fff;box-shadow:0 20px 60px #000b}
+dialog::backdrop{background:#0009}dialog h2{color:#ffc62e;font-size:34px}dialog .opt{grid-template-columns:7em 44px 1fr 44px}
+#pause{width:min(340px,calc(100vw - 32px))}#pause[open]{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.go,.alt{border-radius:10px;padding:8px 24px;font-size:20px;font-weight:700;min-height:52px}
+.go{background:#ffc62e;color:#3a0d06}.go:hover{background:#ffd75f}.alt{background:#ffffff22}.alt:hover{background:#ffffff3a}dialog>.go{margin-top:18px}#pause>.go{margin-top:6px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;font-size:16px;margin:0}
+.keys dt{font-weight:700;color:#ffdcae}.keys dd{margin:0}
+#fade{position:fixed;inset:0;background:#0b0d10;opacity:0;pointer-events:none;transition:opacity .35s}
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+#touch button,#wheel{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touch svg{width:62%;height:62%;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ico{position:absolute;display:grid;gap:8px}.ico button{width:50px;height:50px;border-radius:12px;background:#14181dd9;border:1.5px solid #ffffff59;display:grid;place-items:center;padding:0}
+.ico button.on,.ico button:active{background:#c9281a}
+#icoL{left:max(16px,env(safe-area-inset-left));bottom:174px;grid-template-columns:auto auto}#icoR{right:max(14px,env(safe-area-inset-right));top:12px;grid-auto-flow:column}
+#wheel{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:14px;width:148px;height:148px;border-radius:50%;filter:drop-shadow(0 4px 8px #0009)}#wheel svg{width:100%;height:100%;stroke:none;display:block}
+.pedal{position:absolute;bottom:14px;border-radius:12px;border:2px solid #f4f6f8;background:repeating-linear-gradient(0deg,#3a4046 0 7px,#c9ced3 7px 15px);box-shadow:inset 0 0 0 5px #7d858c,0 5px 10px #0009;transform-origin:bottom;transition:transform .07s}.pedal.on{transform:perspective(260px) rotateX(24deg);filter:brightness(.8)}
+.pedal span{position:absolute;left:0;right:0;bottom:-1px;font-size:12px;font-weight:800;color:#fff;background:#14181de6;border-radius:0 0 9px 9px}
+[data-k=up]{right:max(14px,env(safe-area-inset-right));width:66px;height:128px}[data-k=down]{right:calc(max(14px,env(safe-area-inset-right)) + 78px);width:86px;height:80px}
+#gear_{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:152px;width:66px;height:92px;border-radius:14px;background:#14181dd9;border:1.5px solid #ffffff59;padding:0;color:#fff;font-weight:800;font-size:15px}
+#gear_ i{position:absolute;left:30px;top:16px;bottom:16px;width:6px;border-radius:3px;background:#000;box-shadow:0 0 0 1px #ffffff40}#gear_ b{position:absolute;left:18px;top:8px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9aa1a8 45%,#33383d);box-shadow:0 3px 6px #000a;transition:top .15s}#gear_.rev b{top:52px}
+#gear_ em{position:absolute;right:7px;font-style:normal;opacity:.45}#gear_ em:first-of-type{top:12px}#gear_ em:last-of-type{bottom:12px}#gear_:not(.rev) em:first-of-type,#gear_.rev em:last-of-type{opacity:1;color:#ffc62e}
+#touch [data-k=pay]{position:absolute;right:calc(max(14px,env(safe-area-inset-right)) + 78px);bottom:106px;height:56px;padding:0 18px;border-radius:14px;background:#0b7a42;border:2px solid #fff;font-size:17px;font-weight:800}
+.play.coarse #touch{display:block}
+.coarse #dash{transform:translateX(-50%) scale(.66);transform-origin:bottom;bottom:10px}.coarse #map{top:74px;right:calc(max(14px,env(safe-area-inset-right)) + 78px);width:44px;height:112px}@media(orientation:portrait){.coarse #dash{bottom:292px}.coarse #map{right:14px;width:58px;height:150px}}.coarse #next{transform:scale(.8);transform-origin:top left;left:max(12px,env(safe-area-inset-left));top:10px}.coarse #msg{font-size:19px;width:min(52vw,460px)}
+@media(max-height:360px){#icoL button,#icoR button{width:44px;height:44px}#wheel{width:130px;height:130px}#icoL{bottom:152px}.coarse #map{display:none}}
+body:not(.tipper) [data-k=tip]{display:none}
+[hidden]{display:none!important}
+@media(max-width:1000px){#dash .x:not(.bad){display:none}#dash{gap:14px}}
+@media(max-width:560px){#dash{bottom:180px;gap:12px;padding-inline:14px}#map{height:180px;width:70px}#end{background:#1c0705cc}}
+@media(max-width:760px) and (orientation:portrait){#menu{flex-direction:column-reverse;justify-content:flex-start;background:linear-gradient(0deg,#1c0705f7 44%,#1c070599 60%,#1c070500 80%)}#left{width:100%;padding:0 20px 18px;justify-content:flex-end}#left h1{position:absolute;top:18px;left:20px}#plate{align-self:stretch;text-align:left;padding:0 20px 12px}#plate p{margin-left:0}#facts{justify-content:flex-start}}
+@media(max-height:470px){#plate p{display:none}h1 span{display:none}#left{gap:8px}.opt{min-height:44px}#menu nav{position:absolute;right:16px;top:8px}}
+</style>
+</head>
+<body class="tipper">
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+<div id="next" class="board"><b id="nb"></b><span id="nd"></span><span id="ns"></span><span id="ne"></span></div>
+<canvas id="map" width="184" height="500"></canvas>
+<div id="views" role="group" aria-label="Camera view"></div>
+<div id="msg" role="status"></div>
+<div id="dash">
+<div><b id="gear">N</b><span>Gear</span></div>
+<div class="big"><b id="spd">0</b><span>km/h</span></div>
+<div id="paxbox"><b id="pax">0</b><span>On board</span></div>
+<div id="logbox"><b id="logs">0</b><span id="lt">Load</span></div>
+<div id="brbox"><b id="brk">Cool</b><span>Brakes</span></div>
+<div id="fuelbox"><b id="fuel">50%</b><span>Diesel</span></div>
+<div id="airbox" class="x"><b id="air">85%</b><span>Tyre air</span></div>
+<div id="fixbox" class="x"><b id="fix">92%</b><span>Condition</span></div>
+<div><b id="time">0:00</b><span>Time</span></div>
+</div>
+</div>
+<div id="fade"></div>
+<div id="touch">
+<div class="ico" id="icoL"><button data-k="horn" aria-label="Horn"><svg viewBox="0 0 24 24"><path d="M3 10v4h3l9 5V5l-9 5z"/><path d="M18 9c1.3 1.8 1.3 4.2 0 6M20.500 6.500c2.400 3.300 2.400 7.700 0 11"/></svg></button><button data-k="lights" aria-label="Headlights"><svg viewBox="0 0 24 24"><path d="M11 5c5 0 5 14 0 14-4 0-8-3-8-7s4-7 8-7z"/><path d="M17 7l4-1M17.500 12H22M17 17l4 1"/></svg></button><button data-k="tip" aria-label="Door or tipper"><svg viewBox="0 0 24 24"><path d="M3 17h18M6 20h.01M17 20h.01"/><path d="M5 14l11-9 3 4-9 7z"/></svg></button><button data-k="reset" aria-label="Back on the road"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.500-5.400"/><path d="M4 4v5h5"/></svg></button></div>
+<div class="ico" id="icoR"><button data-k="cam" aria-label="Change view"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.600"/></svg></button><button data-k="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="wheel" role="slider" aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#0000" stroke="#16181b" stroke-width="13"/><path d="M14 29A42 42 0 0 1 86 29M14 71A42 42 0 0 0 86 71" fill="none" stroke="#c9281a" stroke-width="11"/><circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff30" stroke-width="1.500"/><path d="M12 46h76v10H62L56 88H44L38 56H12z" fill="#23272c"/><circle cx="50" cy="51" r="15" fill="#14171a" stroke="#4a5057" stroke-width="2"/><path d="M50 5v9" stroke="#ffc62e" stroke-width="4"/></svg></div>
+<button id="gear_" aria-label="Gear: drive or reverse"><i></i><b></b><em>D</em><em>R</em></button>
+<button class="pedal" data-k="down" aria-label="Brake"><span>BRAKE</span></button>
+<button class="pedal" data-k="up" aria-label="Accelerator"><span>GAS</span></button>
+<button data-k="pay">Pay / fill</button>
+</div>
+<main id="menu">
+<section id="left">
+<h1><span lang="ta">கொல்லிமலை</span>Kolli Ghat<br>Lorry</h1>
+<div id="rows"></div>
+<button id="up" disabled>Loading…</button>
+<nav><button data-open="set">Settings</button><button data-open="keys">Controls</button></nav>
+</section>
+<section id="plate" aria-live="polite"><h2 id="vn"></h2><p id="intro">Loading the hills, the trucks and the road.</p><dl id="facts"></dl></section>
+</main>
+<dialog id="set" aria-labelledby="sh"><h2 id="sh">Settings</h2><div id="opts"></div><button class="go" data-close>Done</button></dialog>
+<dialog id="keys" aria-labelledby="kh"><h2 id="kh">Controls</h2>
+<dl class="keys"><dt>Arrows / WASD</dt><dd>Steer, accelerate, brake, reverse (gamepad works too)</dd><dt>Space</dt><dd>Handbrake</dd>
+<dt>T</dt><dd>Bus door, or tip the gravel</dd><dt>F</dt><dd>Pay the toll, show your papers, or fill up at a petrol pump</dd><dt>H</dt><dd>Horn: drivers give way, cows and monkeys move</dd><dt>C or 1 to 8</dt><dd>Change view (drag to look around)</dd><dt>Q / E</dt><dd>Look left / right</dd><dt>L / N</dt><dd>High beam / change the weather</dd><dt>R</dt><dd>Put the vehicle back on the road</dd><dt>P / M</dt><dd>Pause / mute</dd></dl><button class="go" data-close>Done</button></dialog>
+<dialog id="pause" aria-labelledby="ph"><h2 id="ph">Paused</h2><button class="go" id="resume">Carry on</button><button class="alt" id="restart">Start again</button><button class="alt" id="home">Home page</button></dialog>
+<div id="end" hidden><div class="in"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="again">Drive again</button><button class="alt" id="tomenu">Home page</button></div></div></div>
+<script>let broke=!1,loadN=0;const loading=e=>{if(broke)return;const t=document.getElementById("up");t.textContent=e+"…",t.style.setProperty("--p",(loadN+=20)+"%")};function failed(e,t){if(window.ready||broke)return;if(broke=!0,t&&refresh())return;const o=document.getElementById("up");o.textContent="Reload the game",o.disabled=!1,o.onclick=()=>location.reload(),document.getElementById("intro").textContent=e}function refresh(){if(!location.protocol.startsWith("http"))return!1;try{if(Date.now()-(+sessionStorage.getItem("ghatFresh")||0)<6e4)return!1;sessionStorage.setItem("ghatFresh",Date.now())}catch{return!1}document.getElementById("up").textContent="Getting the new version…";const e=()=>Promise.allSettled([location.pathname,...[...document.scripts].map(e=>e.src).filter(Boolean)].map(e=>fetch(e,{cache:"reload"}).then(e=>e.blob()))).then(()=>location.reload());return"loading"===document.readyState?addEventListener("DOMContentLoaded",e):e(),!0}addEventListener("error",e=>{const t=e.target&&e.target.src;(t||e.target===window)&&failed(t?"A game file did not load: "+t.split("/").pop().split("?")[0]+". Keep all the game files in one folder, then reload.":"The game could not start ("+e.message+"). Press Ctrl+F5 to reload it.",!0)},!0);{const e=document.createElement("canvas").getContext("webgl2");e?e.getExtension("WEBGL_lose_context")?.loseContext():failed("This browser could not start 3D graphics. Turn on hardware acceleration in its settings, or close other games and tabs, then reload.")}loading("Building the hills");</script>
+<script src="three.min.js?v=766f937d"></script>
+<script>loading("Starting");</script>
+<script src="game.js?v=18936daa"></script>
+</body>
+</html>
